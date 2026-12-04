@@ -103,23 +103,52 @@ run "brings_the_files_of_a_mention_and_a_reply" {
   command = plan
 
   assert {
-    condition     = spotlight_integration.this[0].definition.webhook.events[0].raise.attachments == spotlight_integration.this[0].definition.webhook.events[1].raise.attachments
-    error_message = "A mention and a reply bring their files the same way."
-  }
-
-  assert {
-    condition     = spotlight_integration.this[0].definition.webhook.events[0].raise.attachments.each == "$${{ has(body.event.files) ? body.event.files.filter(file, has(file.url_private_download)) : [] }}"
+    condition     = spotlight_integration.this[0].definition.webhook.events[1].raise.attachments.each == "$${{ has(body.event.files) ? body.event.files.filter(file, has(file.url_private_download)) : [] }}"
     error_message = "Only the files Slack gives a download address for are brought."
   }
 
   assert {
-    condition     = spotlight_integration.this[0].definition.webhook.events[0].raise.attachments.fetch.method == "GET" && spotlight_integration.this[0].definition.webhook.events[0].raise.attachments.fetch.url == "$${{ file.url_private_download }}" && spotlight_integration.this[0].definition.webhook.events[0].raise.attachments.fetch.auth.secrets == ["secret.SLACK_BOT_TOKEN"]
+    condition     = spotlight_integration.this[0].definition.webhook.events[1].raise.attachments.fetch.method == "GET" && spotlight_integration.this[0].definition.webhook.events[1].raise.attachments.fetch.url == "$${{ file.url_private_download }}" && spotlight_integration.this[0].definition.webhook.events[1].raise.attachments.fetch.auth.secrets == ["secret.SLACK_BOT_TOKEN"]
     error_message = "Each file is downloaded with the bot token."
   }
 
   assert {
-    condition     = spotlight_integration.this[0].definition.webhook.events[0].raise.attachments.fetch.expect.success == "$${{ status >= 200 && status < 300 && ((has(file.mimetype) && file.mimetype.lowerAscii() == \"text/html\") || !(\"content-type\" in headers) || !headers[\"content-type\"].lowerAscii().startsWith(\"text/html\")) }}"
+    condition     = spotlight_integration.this[0].definition.webhook.events[1].raise.attachments.fetch.expect.success == "$${{ status >= 200 && status < 300 && ((has(file.mimetype) && file.mimetype.lowerAscii() == \"text/html\") || !(\"content-type\" in headers) || !headers[\"content-type\"].lowerAscii().startsWith(\"text/html\")) }}"
     error_message = "A Slack sign-in page is not kept as the file, unless the file is itself HTML."
+  }
+
+  assert {
+    condition     = strcontains(spotlight_integration.this[0].definition.webhook.events[0].raise.attachments.each, "body.event.files.filter(file, has(file.url_private_download))") && spotlight_integration.this[0].definition.webhook.events[0].raise.attachments.fetch.auth.secrets == ["secret.SLACK_BOT_TOKEN"]
+    error_message = "A mention brings its files the same way as a reply."
+  }
+}
+
+run "brings_the_thread_root_with_a_mention_in_a_thread" {
+  command = plan
+
+  assert {
+    condition     = strcontains(spotlight_integration.this[0].definition.webhook.events[0].raise.attachments.each, "has(body.event.thread_ts) && body.event.thread_ts != body.event.ts ? [{\"thread_root\": body.event.thread_ts}] : []")
+    error_message = "A mention in a thread brings the first message of the thread. A mention that starts a thread does not."
+  }
+
+  assert {
+    condition     = strcontains(spotlight_integration.this[0].definition.webhook.events[0].raise.attachments.fetch.url, "\"https://slack.com/api/conversations.replies?channel=\" + body.event.channel + \"&ts=\" + file.thread_root + \"&limit=1&inclusive=true\"")
+    error_message = "The first message of the thread is read with conversations.replies, as the only message."
+  }
+
+  assert {
+    condition     = strcontains(spotlight_integration.this[0].definition.webhook.events[0].raise.attachments.name, "has(file.thread_root) ? \"slack-thread-root.json\"") && strcontains(spotlight_integration.this[0].definition.webhook.events[0].raise.attachments.type, "has(file.thread_root) ? \"application/json\"")
+    error_message = "The first message of the thread goes to the agent as slack-thread-root.json."
+  }
+
+  assert {
+    condition     = strcontains(spotlight_integration.this[0].definition.webhook.events[0].raise.attachments.fetch.expect.success, "has(file.thread_root) ? status >= 200 && status < 300 && \"content-type\" in headers && headers[\"content-type\"].lowerAscii().startsWith(\"application/json\")")
+    error_message = "Only a JSON answer is kept as the first message of the thread."
+  }
+
+  assert {
+    condition     = !strcontains(spotlight_integration.this[0].definition.webhook.events[1].raise.attachments.each, "thread_root")
+    error_message = "A reply does not bring the first message of its thread."
   }
 }
 

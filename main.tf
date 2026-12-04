@@ -229,8 +229,23 @@ locals {
       method = "GET"
       url    = "$${{ file.url_private_download }}"
       auth   = { secrets = ["secret.${local.bot_token_name}"] }
-      expect = { success = "$${{ status >= 200 && status < 300 && ((has(file.mimetype) && file.mimetype.lowerAscii() == \"text/html\") || !(\"content-type\" in headers) || !headers[\"content-type\"].lowerAscii().startsWith(\"text/html\")) }}" }
+      expect = { success = "$${{ ${local.downloaded} }}" }
     }
+  }
+
+  downloaded = "status >= 200 && status < 300 && ((has(file.mimetype) && file.mimetype.lowerAscii() == \"text/html\") || !(\"content-type\" in headers) || !headers[\"content-type\"].lowerAscii().startsWith(\"text/html\"))"
+
+  thread_root_file = "slack-thread-root.json"
+
+  mention_attachments = {
+    each = "$${{ dyn(has(body.event.files) ? body.event.files.filter(file, has(file.url_private_download)) : []) + dyn(has(body.event.thread_ts) && body.event.thread_ts != body.event.ts ? [{\"thread_root\": body.event.thread_ts}] : []) }}"
+    name = "$${{ has(file.thread_root) ? \"${local.thread_root_file}\" : has(file.name) ? file.name : \"\" }}"
+    type = "$${{ has(file.thread_root) ? \"application/json\" : has(file.mimetype) ? file.mimetype : \"\" }}"
+    size = local.attachments.size
+    fetch = merge(local.attachments.fetch, {
+      url    = "$${{ has(file.thread_root) ? \"https://slack.com/api/conversations.replies?channel=\" + body.event.channel + \"&ts=\" + file.thread_root + \"&limit=1&inclusive=true\" : file.url_private_download }}"
+      expect = { success = "$${{ has(file.thread_root) ? status >= 200 && status < 300 && \"content-type\" in headers && headers[\"content-type\"].lowerAscii().startsWith(\"application/json\") : ${local.downloaded} }}" }
+    })
   }
 
   sender = {
@@ -324,7 +339,7 @@ resource "spotlight_integration" "this" {
             opens = {
               chat = local.opens_chat
             }
-            attachments = local.attachments
+            attachments = local.mention_attachments
             marks = [
               { kind = local.thread_mark, value = "$${{ body.event.channel + \":\" + (has(body.event.thread_ts) ? body.event.thread_ts : body.event.ts) }}" },
               { kind = local.channel_mark, find = false, value = "$${{ body.event.channel }}" },
