@@ -49,7 +49,7 @@ terraform {
 
 module "slack" {
   source  = "usespotlightai/slack/spotlight"
-  version = "0.1.0-rc.14" # x-release-please-version
+  version = "0.1.0-rc.15" # x-release-please-version
 
   workspace = "acme"
   team      = "core"
