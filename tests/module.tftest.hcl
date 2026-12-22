@@ -103,18 +103,13 @@ run "continues_a_chat_with_a_reply_for_nobody_else" {
   command = plan
 
   assert {
-    condition     = [for each in spotlight_integration.this[0].definition.webhook.events : try(each.raise.continuesChat, false)] == [false, false, false, true]
-    error_message = "Only a reply that is for nobody else continues a chat."
+    condition     = [for each in spotlight_integration.this[0].definition.webhook.events : contains(keys(each.raise), "continuesChat")] == [false, true, false]
+    error_message = "Only a reply continues a chat without opening one."
   }
 
   assert {
-    condition     = spotlight_integration.this[0].definition.webhook.events[3].when == replace(spotlight_integration.this[0].definition.webhook.events[1].when, "&& (has(body.event.text)", "&& !(has(body.event.text)")
-    error_message = "A reply either is for somebody or continues a chat, and is raised once."
-  }
-
-  assert {
-    condition     = strcontains(spotlight_integration.this[0].definition.webhook.events[3].when, "body.event.text.startsWith(\"<@\")") && strcontains(spotlight_integration.this[0].definition.webhook.events[3].when, "body.event.text.startsWith(\"<!subteam^\")") && strcontains(spotlight_integration.this[0].definition.webhook.events[3].when, "body.event.text.contains(\"<@\" + body.authorizations[0].user_id + \">\")")
-    error_message = "A reply that mentions the app, which Slack also sends as a mention, does not reach the chat twice."
+    condition     = spotlight_integration.this[0].definition.webhook.events[1].raise.continuesChat == "$${{ !(has(body.event.text) && (body.event.text.startsWith(\"<@\") || body.event.text.startsWith(\"<!subteam^\") || (has(body.authorizations) && size(body.authorizations) > 0 && body.event.text.contains(\"<@\" + body.authorizations[0].user_id + \">\")))) }}"
+    error_message = "A reply for somebody else, and one that mentions the app, which Slack also sends as a mention, do not continue a chat."
   }
 }
 
