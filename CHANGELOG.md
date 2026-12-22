@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.0-rc.15](https://github.com/usespotlightai/terraform-spotlight-slack/compare/v0.1.0-rc.14...v0.1.0-rc.15) (2026-12-22)
+
+
+### Features
+
+* bring the first message of the thread with a mention in a thread ([#31](https://github.com/usespotlightai/terraform-spotlight-slack/issues/31)) ([5e816a1](https://github.com/usespotlightai/terraform-spotlight-slack/commit/5e816a120bc6358b52bf7c9c495812b12e01551f))
+* continue a chat with a plain reply in its thread ([#33](https://github.com/usespotlightai/terraform-spotlight-slack/issues/33)) ([a81ff82](https://github.com/usespotlightai/terraform-spotlight-slack/commit/a81ff825fbd34fa89239ff6661ff639c8f7905fe))
+
 ## [0.1.0-rc.14](https://github.com/usespotlightai/terraform-spotlight-slack/compare/v0.1.0-rc.13...v0.1.0-rc.14) (2026-11-18)
 
 
