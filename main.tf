@@ -270,6 +270,25 @@ locals {
 
   unmentioned = "$${{ has(body.authorizations) && size(body.authorizations) > 0 && body.event.text.startsWith(\"<@\" + body.authorizations[0].user_id + \">\") ? body.event.text.substring(body.event.text.indexOf(\">\") + 1) : body.event.text }}"
 
+  is_reply = "has(body.event) && body.event.type == \"message\" && has(body.event.thread_ts) && body.event.thread_ts != \"\""
+
+  # Slack also sends a mention in a thread as a message, so a reply that mentions the app would reach the chat twice. A
+  # reply that starts with a mention of a person or a group is for them.
+  for_somebody = "(has(body.event.text) && (body.event.text.startsWith(\"<@\") || body.event.text.startsWith(\"<!subteam^\") || (has(body.authorizations) && size(body.authorizations) > 0 && body.event.text.contains(\"<@\" + body.authorizations[0].user_id + \">\"))))"
+
+  reply = {
+    happening   = "${var.integration}.message.replied"
+    label       = "Replied"
+    summary     = "Replied in a Slack thread."
+    answers     = true
+    message     = local.unmentioned
+    author      = { email = "$${{ email }}" }
+    attachments = local.attachments
+    marks = [
+      { kind = local.thread_mark, value = "$${{ body.event.channel + \":\" + body.event.thread_ts }}" },
+    ]
+  }
+
   opens_chat = merge(
     { by = { email = "$${{ email }}" } },
     var.harness == null ? {} : { harness = var.harness },
@@ -350,20 +369,9 @@ resource "spotlight_integration" "this" {
           }
         },
         {
-          when   = "$${{ has(body.event) && body.event.type == \"message\" && has(body.event.thread_ts) && body.event.thread_ts != \"\" }}"
+          when   = "$${{ ${local.is_reply} && ${local.for_somebody} }}"
           lookup = local.sender
-          raise = {
-            happening   = "${var.integration}.message.replied"
-            label       = "Replied"
-            summary     = "Replied in a Slack thread."
-            answers     = true
-            message     = local.unmentioned
-            author      = { email = "$${{ email }}" }
-            attachments = local.attachments
-            marks = [
-              { kind = local.thread_mark, value = "$${{ body.event.channel + \":\" + body.event.thread_ts }}" },
-            ]
-          }
+          raise  = local.reply
         },
         {
           when   = "$${{ has(body.payload) && ${local.interaction}.type == \"block_actions\" && ${local.interaction}.container.type == \"message\" && size(${local.interaction}.actions) > 0 && \"value\" in ${local.interaction}.actions[0] }}"
@@ -381,6 +389,11 @@ resource "spotlight_integration" "this" {
               { kind = local.thread_mark, value = "$${{ ${local.interaction}.container.channel_id + \":\" + (\"thread_ts\" in ${local.interaction}.message ? ${local.interaction}.message.thread_ts : ${local.interaction}.message.ts) }}" },
             ]
           }
+        },
+        {
+          when   = "$${{ ${local.is_reply} && !${local.for_somebody} }}"
+          lookup = local.sender
+          raise  = merge(local.reply, { continuesChat = true })
         },
       ]
     }
