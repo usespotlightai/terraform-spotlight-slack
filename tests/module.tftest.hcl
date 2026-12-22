@@ -99,6 +99,20 @@ run "signs_a_mention_and_a_reply_without_the_mention" {
   }
 }
 
+run "continues_a_chat_with_a_reply_for_nobody_else" {
+  command = plan
+
+  assert {
+    condition     = [for each in spotlight_integration.this[0].definition.webhook.events : contains(keys(each.raise), "continuesChat")] == [false, true, false]
+    error_message = "Only a reply continues a chat without opening one."
+  }
+
+  assert {
+    condition     = spotlight_integration.this[0].definition.webhook.events[1].raise.continuesChat == "$${{ !(has(body.event.text) && (body.event.text.startsWith(\"<@\") || body.event.text.startsWith(\"<!subteam^\") || (has(body.authorizations) && size(body.authorizations) > 0 && body.event.text.contains(\"<@\" + body.authorizations[0].user_id + \">\")))) }}"
+    error_message = "A reply for somebody else, and one that mentions the app, which Slack also sends as a mention, do not continue a chat."
+  }
+}
+
 run "brings_the_files_of_a_mention_and_a_reply" {
   command = plan
 

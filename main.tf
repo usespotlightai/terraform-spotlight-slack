@@ -270,6 +270,10 @@ locals {
 
   unmentioned = "$${{ has(body.authorizations) && size(body.authorizations) > 0 && body.event.text.startsWith(\"<@\" + body.authorizations[0].user_id + \">\") ? body.event.text.substring(body.event.text.indexOf(\">\") + 1) : body.event.text }}"
 
+  # Slack also sends a mention in a thread as a message, so a reply that mentions the app would reach the chat twice. A
+  # reply that starts with a mention of a person or a group is for them.
+  for_somebody = "(has(body.event.text) && (body.event.text.startsWith(\"<@\") || body.event.text.startsWith(\"<!subteam^\") || (has(body.authorizations) && size(body.authorizations) > 0 && body.event.text.contains(\"<@\" + body.authorizations[0].user_id + \">\"))))"
+
   opens_chat = merge(
     { by = { email = "$${{ email }}" } },
     var.harness == null ? {} : { harness = var.harness },
@@ -353,13 +357,14 @@ resource "spotlight_integration" "this" {
           when   = "$${{ has(body.event) && body.event.type == \"message\" && has(body.event.thread_ts) && body.event.thread_ts != \"\" }}"
           lookup = local.sender
           raise = {
-            happening   = "${var.integration}.message.replied"
-            label       = "Replied"
-            summary     = "Replied in a Slack thread."
-            answers     = true
-            message     = local.unmentioned
-            author      = { email = "$${{ email }}" }
-            attachments = local.attachments
+            happening     = "${var.integration}.message.replied"
+            label         = "Replied"
+            summary       = "Replied in a Slack thread."
+            answers       = true
+            continuesChat = "$${{ !${local.for_somebody} }}"
+            message       = local.unmentioned
+            author        = { email = "$${{ email }}" }
+            attachments   = local.attachments
             marks = [
               { kind = local.thread_mark, value = "$${{ body.event.channel + \":\" + body.event.thread_ts }}" },
             ]
