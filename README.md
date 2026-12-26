@@ -109,7 +109,7 @@ module "slack" {
 
 - The Slack app must be declared as an agent, and the bot needs the `chat:write` scope. The method also works for an app that still uses `assistant_view`.
 - Slack shows its own text, such as `Spotlight is working`. It does not take the text in `status`, but `status = null` still turns the status off.
-- Slack no longer removes the status when the app posts a message, so the module removes it after each reply in the chat. When a run is cancelled, or ends without an answer, Spotlight posts no reply. Slack then shows that text until the next reply in the chat, or for up to one hour.
+- Slack no longer removes the status when the app posts a message, so the module removes it after each reply in the chat. When a run is stopped before the agent has written anything, or ends without an answer, Spotlight posts no reply. Slack then shows that text until the next reply in the chat, or for up to one hour.
 - Slack shows no stop button, because the module does not handle the `agent_session_stopped` event. Do not subscribe the app to it.
 
 To go back, set `agent_sessions = false`.
