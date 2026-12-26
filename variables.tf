@@ -111,7 +111,7 @@ variable "status" {
 }
 
 variable "agent_sessions" {
-  description = "Whether the status is set with Slack's `agents.sessions.setStatus`, which replaces `assistant.threads.setStatus`. Slack then shows its own text, `Working...`, in place of `status`, until the app replies in the chat. The Slack app must be declared as an agent, and the bot needs the `chat:write` scope."
+  description = "Whether the status is set with Slack's `agents.sessions.setStatus`, which replaces `assistant.threads.setStatus`. Slack then shows its own text, the app's name and `is working`, in place of `status`, until the app replies in the chat. The Slack app must be declared as an agent, and the bot needs the `chat:write` scope."
   type        = bool
   default     = false
 }

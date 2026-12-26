@@ -107,9 +107,9 @@ module "slack" {
 }
 ```
 
-- The Slack app must be declared as an agent, and the bot needs the `chat:write` scope. Slack's documentation does not say that the method needs `agent_view`.
-- Slack shows its own text, `Working...`. It does not take the text in `status`, but `status = null` still turns the status off.
-- Slack no longer removes the status when the app posts a message, so the module removes it after each reply in the chat. When a run is cancelled, or ends without an answer, Spotlight posts no reply. Slack then shows `Working...` until the next reply in the chat, or for up to one hour.
+- The Slack app must be declared as an agent, and the bot needs the `chat:write` scope. The method also works for an app that still uses `assistant_view`.
+- Slack shows its own text, such as `Spotlight is working`. It does not take the text in `status`, but `status = null` still turns the status off.
+- Slack no longer removes the status when the app posts a message, so the module removes it after each reply in the chat. When a run is cancelled, or ends without an answer, Spotlight posts no reply. Slack then shows that text until the next reply in the chat, or for up to one hour.
 - Slack shows no stop button, because the module does not handle the `agent_session_stopped` event. Do not subscribe the app to it.
 
 To go back, set `agent_sessions = false`.
@@ -248,7 +248,7 @@ No modules.
 | <a name="input_team"></a> [team](#input\_team) | The key of the team the integration belongs to, as in `core`. | `string` | n/a | yes |
 | <a name="input_workspace"></a> [workspace](#input\_workspace) | The slug of the Spotlight workspace, as in `acme`. | `string` | n/a | yes |
 | <a name="input_acknowledge"></a> [acknowledge](#input\_acknowledge) | The name of the emoji the app reacts with on a mention that reopens a finished task from its thread, as in `eyes`. The bot then needs the `reactions:write` scope. Null turns the reaction off. | `string` | `"eyes"` | no |
-| <a name="input_agent_sessions"></a> [agent\_sessions](#input\_agent\_sessions) | Whether the status is set with Slack's `agents.sessions.setStatus`, which replaces `assistant.threads.setStatus`. Slack then shows its own text, `Working...`, in place of `status`, until the app replies in the chat. The Slack app must be declared as an agent, and the bot needs the `chat:write` scope. | `bool` | `false` | no |
+| <a name="input_agent_sessions"></a> [agent\_sessions](#input\_agent\_sessions) | Whether the status is set with Slack's `agents.sessions.setStatus`, which replaces `assistant.threads.setStatus`. Slack then shows its own text, the app's name and `is working`, in place of `status`, until the app replies in the chat. The Slack app must be declared as an agent, and the bot needs the `chat:write` scope. | `bool` | `false` | no |
 | <a name="input_bot_token"></a> [bot\_token](#input\_bot\_token) | The Slack app's bot token (`xoxb-`). Needed when `create_secrets` is true. | `string` | `null` | no |
 | <a name="input_bot_token_name"></a> [bot\_token\_name](#input\_bot\_token\_name) | The name of the workspace secret that holds the bot token. | `string` | `"SLACK_BOT_TOKEN"` | no |
 | <a name="input_create"></a> [create](#input\_create) | Whether to create the integration and its secrets. False creates nothing. | `bool` | `true` | no |
