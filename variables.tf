@@ -100,7 +100,7 @@ variable "acknowledge" {
 }
 
 variable "status" {
-  description = "The status Slack shows in a chat's thread while the agent works, as in `is thinking…`. Slack clears it when the app replies. The bot then needs the `assistant:write` or `chat:write` scope. Null turns the status off."
+  description = "The status Slack shows in a chat's thread while the agent works, as in `is thinking…`. Slack clears it when the app replies. The bot then needs the `chat:write` scope. With `agent_sessions`, Slack shows its own text instead. Null turns the status off, with `agent_sessions` too."
   type        = string
   default     = "is thinking…"
 
@@ -108,6 +108,12 @@ variable "status" {
     condition     = var.status == null || can(regex("^[^\"\\\\{}]+$", var.status))
     error_message = "status is a short text without double quotes, backslashes or braces, as in is thinking…."
   }
+}
+
+variable "agent_sessions" {
+  description = "Whether the status is set with Slack's `agents.sessions.setStatus`, which replaces `assistant.threads.setStatus`. Slack then shows its own text, `Working...`, in place of `status`, until the app replies in the chat. The Slack app must be declared as an agent, and the bot needs the `chat:write` scope."
+  type        = bool
+  default     = false
 }
 
 variable "finished_reaction" {
