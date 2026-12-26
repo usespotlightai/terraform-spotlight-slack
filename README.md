@@ -18,6 +18,7 @@ Slack ──event (signed with the signing secret)──▶ webhook_url
                          button click → accepts or dismisses a proposal of the chat
                                                     │
 the agent works ──assistant.threads.setStatus───────┤ "is thinking…" in the chat's thread
+                  (or agents.sessions.setStatus)    │
 the chat answers ─────chat.postMessage (bot token)──┤ in the chat's thread, with buttons
 task asks a question ──chat.postMessage (bot token)─┤ to the task's channel, or routes[line] otherwise
 inbox request opens ───chat.postMessage (bot token)─┤ to the task's channel, or routes[line] otherwise
@@ -81,7 +82,7 @@ A question shows the images attached to it, such as the screenshots of a handove
 
 ### Prepare the Slack app
 
-1. Give the app's bot the scopes `app_mentions:read`, `chat:write`, `channels:history`, `files:read`, `files:write`, `reactions:write`, `users:read` and `users:read.email`, and reinstall the app. To show the status while the agent works, also turn on **Agents & AI Apps** in the app's settings.
+1. Give the app's bot the scopes `app_mentions:read`, `chat:write`, `channels:history`, `files:read`, `files:write`, `reactions:write`, `users:read` and `users:read.email`, and reinstall the app. To show the status while the agent works, also declare the app as an agent, under **Agent** in the app's settings. A new app gets Slack's Agent messaging experience (`agent_view`). An app that already has **Agents & AI Apps** on (`assistant_view`) can stay as it is for now, see [Move to agent sessions](#move-to-agent-sessions).
 2. Copy the app's bot token and signing secret into `bot_token` and `signing_secret`.
 3. Run `terraform apply`.
 4. In the app's event subscriptions, turn events on and give `webhook_url` as the request URL. Slack sends a challenge, the integration responds to it, and Slack marks the address verified.
@@ -93,6 +94,27 @@ On a self-hosted Spotlight, set `spotlight_url` to your deployment's address so 
 ### See what the agent does
 
 While a run of the agent works on a chat, Slack shows the text in `status`, `is thinking…` by default, at the bottom of the chat's thread. Slack removes it when the app replies. Set `status` to `null` to turn it off.
+
+#### Move to agent sessions
+
+The module sets the status with Slack's `assistant.threads.setStatus`. Slack [plans to deprecate that method](https://docs.slack.dev/ai/migrating-to-agent-messaging), without a date, and replaces it with `agents.sessions.setStatus`. Existing calls keep working for now. To use the new method, set `agent_sessions = true`:
+
+```hcl
+module "slack" {
+  # ...
+
+  agent_sessions = true
+}
+```
+
+- The Slack app must be declared as an agent, and the bot needs the `chat:write` scope. The method also works for an app that still uses `assistant_view`.
+- Slack shows its own text, such as `Spotlight is working`. It does not take the text in `status`, but `status = null` still turns the status off.
+- Slack no longer removes the status when the app posts a message, so the module removes it after each reply in the chat. When a run is cancelled, or ends without an answer, Spotlight posts no reply. Slack then shows that text until the next reply in the chat, or for up to one hour.
+- Slack shows no stop button, because the module does not handle the `agent_session_stopped` event. Do not subscribe the app to it.
+
+To go back, set `agent_sessions = false`.
+
+Apart from this setting, Slack will deprecate `assistant_view` in [February 2027](https://docs.slack.dev/changelog/2026/08/20/agent-updates). If your app uses it, switch the app to `agent_view` yourself, in its settings or its manifest. This module does not change your Slack app. **The switch cannot be reversed**, and it changes how the app's direct messages look for all its users. A distributed app also goes through Slack's Marketplace review.
 
 When a run of a task from a Slack chat fails, the app reacts with the emoji in `failed_reaction`, `x` by default. The task stays open and asks its question as usual. When the task is complete, the app removes that reaction, reacts with the emoji in `finished_reaction`, `white_check_mark` by default, and says in the thread that the task is complete, with its pull request. The reactions go on the first message of the task's latest question thread. When the task asked no question, they go on the mention that started the chat. Set a reaction to `null` to turn it off. To turn off the message, remove `finished` from `notify`.
 
@@ -226,6 +248,7 @@ No modules.
 | <a name="input_team"></a> [team](#input\_team) | The key of the team the integration belongs to, as in `core`. | `string` | n/a | yes |
 | <a name="input_workspace"></a> [workspace](#input\_workspace) | The slug of the Spotlight workspace, as in `acme`. | `string` | n/a | yes |
 | <a name="input_acknowledge"></a> [acknowledge](#input\_acknowledge) | The name of the emoji the app reacts with on a mention that reopens a finished task from its thread, as in `eyes`. The bot then needs the `reactions:write` scope. Null turns the reaction off. | `string` | `"eyes"` | no |
+| <a name="input_agent_sessions"></a> [agent\_sessions](#input\_agent\_sessions) | Whether the status is set with Slack's `agents.sessions.setStatus`, which replaces `assistant.threads.setStatus`. Slack then shows its own text, the app's name and `is working`, in place of `status`, until the app replies in the chat. The Slack app must be declared as an agent, and the bot needs the `chat:write` scope. | `bool` | `false` | no |
 | <a name="input_bot_token"></a> [bot\_token](#input\_bot\_token) | The Slack app's bot token (`xoxb-`). Needed when `create_secrets` is true. | `string` | `null` | no |
 | <a name="input_bot_token_name"></a> [bot\_token\_name](#input\_bot\_token\_name) | The name of the workspace secret that holds the bot token. | `string` | `"SLACK_BOT_TOKEN"` | no |
 | <a name="input_create"></a> [create](#input\_create) | Whether to create the integration and its secrets. False creates nothing. | `bool` | `true` | no |
@@ -244,7 +267,7 @@ No modules.
 | <a name="input_signing_secret"></a> [signing\_secret](#input\_signing\_secret) | The Slack app's signing secret. Needed when `create_secrets` is true. | `string` | `null` | no |
 | <a name="input_signing_secret_name"></a> [signing\_secret\_name](#input\_signing\_secret\_name) | The name of the workspace secret that holds the signing secret. | `string` | `"SLACK_SIGNING_SECRET"` | no |
 | <a name="input_spotlight_url"></a> [spotlight\_url](#input\_spotlight\_url) | The address of your Spotlight, used only for the `webhook_url` output. Change it for a self-hosted Spotlight. | `string` | `"https://app.usespotlight.ai"` | no |
-| <a name="input_status"></a> [status](#input\_status) | The status Slack shows in a chat's thread while the agent works, as in `is thinking…`. Slack clears it when the app replies. The bot then needs the `assistant:write` or `chat:write` scope. Null turns the status off. | `string` | `"is thinking…"` | no |
+| <a name="input_status"></a> [status](#input\_status) | The status Slack shows in a chat's thread while the agent works, as in `is thinking…`. Slack clears it when the app replies. The bot then needs the `chat:write` scope. With `agent_sessions`, Slack shows its own text instead. Null turns the status off, with `agent_sessions` too. | `string` | `"is thinking…"` | no |
 
 ## Outputs
 

@@ -49,9 +49,14 @@ locals {
     }],
   )
 
+  # An agent session stays in processing after the app posts, so the reply that ends a run also sets it to active.
+  # A refusal ends no run, so it leaves the session alone.
   chat_on = merge(
     {
-      "chat.replied" = [{ action = "post-reply", to = local.in_thread }]
+      "chat.replied" = concat(
+        [{ action = "post-reply", to = local.in_thread }],
+        var.status != null && var.agent_sessions ? [{ action = "clear-status", to = local.in_thread }] : [],
+      )
       "chat.refused" = [{ action = "post-reply", to = local.in_thread }]
     },
     var.status == null ? {} : {
@@ -149,13 +154,22 @@ locals {
     var.post_message_approval == null ? {} : { approval = { because = var.post_message_approval } },
   )
 
-  status_actions = var.status == null ? {} : {
-    set-status = {
+  status_method = var.agent_sessions ? "agents.sessions.setStatus" : "assistant.threads.setStatus"
+
+  statuses = var.status == null ? {} : var.agent_sessions ? {
+    set-status   = "processing"
+    clear-status = "active"
+    } : {
+    set-status = var.status
+  }
+
+  status_actions = {
+    for action, status in local.statuses : action => {
       request = {
         method = "POST"
-        url    = "https://slack.com/api/assistant.threads.setStatus"
+        url    = "https://slack.com/api/${local.status_method}"
         auth   = { secrets = ["secret.${local.bot_token_name}"] }
-        body   = "$${{ {\"channel_id\": target.channel, \"thread_ts\": target.thread, \"status\": \"${var.status}\"} }}"
+        body   = "$${{ {\"channel_id\": target.channel, \"thread_ts\": target.thread, \"status\": \"${status}\"} }}"
         expect = { success = "$${{ response.ok }}" }
       }
     }
