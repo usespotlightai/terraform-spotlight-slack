@@ -486,6 +486,28 @@ run "only_says_when_a_task_ends_when_reactions_are_off" {
   }
 }
 
+run "posts_what_an_agent_says_on_a_task" {
+  command = plan
+
+  assert {
+    condition     = spotlight_integration.this[0].definition.on["task.agent-replied"][0].action == "post-notice" && strcontains(spotlight_integration.this[0].definition.on["task.agent-replied"][0].to.text, "said.agent")
+    error_message = "What an agent says is posted in the task's thread, with the agent's name."
+  }
+}
+
+run "posts_nothing_an_agent_says_without_questions" {
+  command = plan
+
+  variables {
+    notify = ["finished"]
+  }
+
+  assert {
+    condition     = !contains(keys(spotlight_integration.this[0].definition.on), "task.agent-replied")
+    error_message = "What an agent says is posted only with questions."
+  }
+}
+
 run "posts_questions_and_endings_by_default" {
   command = plan
 
@@ -628,6 +650,11 @@ run "mentions_the_person_who_started_the_chat" {
 
 run "offers_buttons" {
   command = plan
+
+  assert {
+    condition     = strcontains(spotlight_integration.this[0].definition.actions["post-reply"].request.body, "chat.agent != null ? \"**\" + chat.agent.name")
+    error_message = "a reply starts with the name of its agent"
+  }
 
   assert {
     condition     = strcontains(spotlight_integration.this[0].definition.actions["post-reply"].request.body, "reply.proposals.map(p,") && strcontains(spotlight_integration.this[0].definition.actions["post-reply"].request.body, "\"value\": \"accept \" + string(p.number)")
