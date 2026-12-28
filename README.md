@@ -80,6 +80,12 @@ A task created from a Slack chat posts its questions to the channel of that chat
 
 A question shows the images attached to it, such as the screenshots of a handover, below its text. Slack shows PNG, JPEG and GIF images. Other files stay in Spotlight. The app uploads the images with the bot token, which needs the `files:write` scope. It waits up to 10 seconds until Slack has processed them, which it reads with the `files:read` scope. When an upload fails, an image is still not processed, or Slack refuses the images, the question is posted without them.
 
+#### Ask a named agent
+
+If the team has [named agents](https://docs.usespotlight.ai/docs/agents/agents-on-your-team), write the name after the mention, as in `@Spotlight ask Juno why retries fail`. In a thread where an agent answered, `@Milo` alone is enough. Each reply starts with the name of its agent. Without a name, the agent that answered last in the thread answers, or the team's oldest.
+
+In the thread of a task's question, `@Juno can you check this?` asks the agent instead of answering the question. What an agent says on the task is posted there too.
+
 ### Prepare the Slack app
 
 1. Give the app's bot the scopes `app_mentions:read`, `chat:write`, `channels:history`, `files:read`, `files:write`, `reactions:write`, `users:read` and `users:read.email`, and reinstall the app. To show the status while the agent works, also declare the app as an agent, under **Agent** in the app's settings. A new app gets Slack's Agent messaging experience (`agent_view`). An app that already has **Agents & AI Apps** on (`assistant_view`) can stay as it is for now, see [Move to agent sessions](#move-to-agent-sessions).

@@ -100,6 +100,14 @@ locals {
         }
       }] : each if contains(var.notify, "finished")],
     )
+    "task.agent-replied" = [for each in [{
+      action = "post-notice"
+      to = {
+        channel = local.on_root.channel
+        thread  = "$${{ ${local.task_root.thread} }}"
+        text    = "$${{ \"**\" + said.agent + \"**\\n\\n\" + said.body }}"
+      }
+    }] : each if contains(var.notify, "questions")]
     "task.failed" = var.failed_reaction == null ? [] : [{
       action = "react"
       to     = merge(local.on_root, { emoji = "$${{ \"${var.failed_reaction}\" }}" })
@@ -185,8 +193,11 @@ locals {
 
   shown_images = "uploaded.map(each, {\"type\": \"image\", \"slack_file\": {\"id\": each.prepared.id}, \"alt_text\": ${replace(local.image_name, "FILE", "each")}})"
 
+  # Several agents can answer in one thread, all as this one app, so a reply starts with the name of its agent.
+  reply_text = "((chat.agent != null ? \"**\" + chat.agent.name + \"**\\n\\n\" : \"\") + reply.body)"
+
   blocks = {
-    reply    = "dyn([${replace(local.shown, "TEXT", "reply.body")}]) + dyn(reply.proposals.map(p, ${local.decisions})) + dyn(reply.link != null ? [${replace(local.open_in_spotlight, "LINK", "reply.link")}] : [])"
+    reply    = "dyn([${replace(local.shown, "TEXT", local.reply_text)}]) + dyn(reply.proposals.map(p, ${local.decisions})) + dyn(reply.link != null ? [${replace(local.open_in_spotlight, "LINK", "reply.link")}] : [])"
     question = "${local.mention_block} + dyn([${replace(local.shown, "TEXT", "ask.body")}]) + dyn(${local.shown_images}) + dyn(ask.link != null ? [${replace(local.open_in_spotlight, "LINK", "ask.link")}] : [])"
     notice   = "${local.mention_block} + dyn([${replace(local.shown, "TEXT", "target.text")}]) + dyn(task.url != null ? [${replace(local.open_in_spotlight, "LINK", "task.url")}] : [])"
     request  = "dyn([${local.request_text}].map(text, ${replace(local.shown, "TEXT", "text")})) + dyn(request.link != null ? [${replace(local.open_in_spotlight, "LINK", "request.link")}] : [])"
@@ -423,7 +434,7 @@ resource "spotlight_integration" "this" {
           method = "POST"
           url    = "https://slack.com/api/chat.postMessage"
           auth   = { secrets = ["secret.${local.bot_token_name}"] }
-          body   = "$${{ {\"channel\": target.channel, \"thread_ts\": target.thread, \"text\": reply.body, \"blocks\": ${local.blocks.reply}} }}"
+          body   = "$${{ {\"channel\": target.channel, \"thread_ts\": target.thread, \"text\": (chat.agent != null ? chat.agent.name + \": \" : \"\") + reply.body, \"blocks\": ${local.blocks.reply}} }}"
           expect = { success = "$${{ response.ok }}" }
         }
       }
