@@ -49,18 +49,15 @@ locals {
     }],
   )
 
-  # An agent session stays in processing after the app posts, so the reply that ends a run also sets it to active.
-  # A refusal ends no run, so it leaves the session alone.
+  # Not every run ends with a reply, and not every reply ends a run, so the end of the run clears the status.
   chat_on = merge(
     {
-      "chat.replied" = concat(
-        [{ action = "post-reply", to = local.in_thread }],
-        var.status != null && var.agent_sessions ? [{ action = "clear-status", to = local.in_thread }] : [],
-      )
+      "chat.replied" = [{ action = "post-reply", to = local.in_thread }]
       "chat.refused" = [{ action = "post-reply", to = local.in_thread }]
     },
     var.status == null ? {} : {
       "chat.run-assigned" = [{ action = "set-status", to = local.in_thread }]
+      "chat.run-ended"    = [{ action = "clear-status", to = local.in_thread }]
     },
     length(local.reopened) == 0 ? {} : {
       "chat.acknowledged" = local.reopened
@@ -168,7 +165,8 @@ locals {
     set-status   = "processing"
     clear-status = "active"
     } : {
-    set-status = var.status
+    set-status   = var.status
+    clear-status = ""
   }
 
   status_actions = {

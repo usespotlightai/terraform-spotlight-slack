@@ -369,12 +369,22 @@ run "shows_a_status_while_the_agent_works" {
   }
 }
 
-run "keeps_the_old_status_method_by_default" {
+run "clears_the_status_when_the_run_ends" {
   command = plan
 
   assert {
-    condition     = !contains(keys(spotlight_integration.this[0].definition.actions), "clear-status") && [for each in spotlight_integration.this[0].definition.on["chat.replied"] : each.action] == ["post-reply"]
-    error_message = "Slack clears the status of assistant.threads.setStatus itself."
+    condition     = [for each in spotlight_integration.this[0].definition.on["chat.run-ended"] : each.action] == ["clear-status"] && spotlight_integration.this[0].definition.on["chat.run-ended"][0].to == spotlight_integration.this[0].definition.on["chat.run-assigned"][0].to
+    error_message = "The status is cleared when the run ends, in the thread it was set in."
+  }
+
+  assert {
+    condition     = spotlight_integration.this[0].definition.actions["clear-status"].request.url == "https://slack.com/api/assistant.threads.setStatus" && spotlight_integration.this[0].definition.actions["clear-status"].request.body == "$${{ {\"channel_id\": target.channel, \"thread_ts\": target.thread, \"status\": \"\"} }}"
+    error_message = "An empty status clears the status of assistant.threads.setStatus."
+  }
+
+  assert {
+    condition     = [for each in spotlight_integration.this[0].definition.on["chat.replied"] : each.action] == ["post-reply"]
+    error_message = "The module does not clear the status on a reply."
   }
 }
 
@@ -396,12 +406,12 @@ run "sets_the_status_of_an_agent_session" {
   }
 
   assert {
-    condition     = [for each in spotlight_integration.this[0].definition.on["chat.run-assigned"] : each.action] == ["set-status"] && [for each in spotlight_integration.this[0].definition.on["chat.replied"] : each.action] == ["post-reply", "clear-status"]
-    error_message = "The status is set when a run is assigned, and cleared after the reply."
+    condition     = [for each in spotlight_integration.this[0].definition.on["chat.run-assigned"] : each.action] == ["set-status"] && [for each in spotlight_integration.this[0].definition.on["chat.run-ended"] : each.action] == ["clear-status"] && [for each in spotlight_integration.this[0].definition.on["chat.replied"] : each.action] == ["post-reply"]
+    error_message = "The status is set when a run is assigned, and cleared when it ends, not by a reply."
   }
 
   assert {
-    condition     = spotlight_integration.this[0].definition.on["chat.replied"][1].to == spotlight_integration.this[0].definition.on["chat.run-assigned"][0].to
+    condition     = spotlight_integration.this[0].definition.on["chat.run-ended"][0].to == spotlight_integration.this[0].definition.on["chat.run-assigned"][0].to
     error_message = "The status is cleared in the thread it was set in."
   }
 
@@ -420,7 +430,7 @@ run "shows_no_status_of_an_agent_session_when_off" {
   }
 
   assert {
-    condition     = length(setintersection(keys(spotlight_integration.this[0].definition.actions), ["set-status", "clear-status"])) == 0 && !contains(keys(spotlight_integration.this[0].definition.on), "chat.run-assigned") && [for each in spotlight_integration.this[0].definition.on["chat.replied"] : each.action] == ["post-reply"]
+    condition     = length(setintersection(keys(spotlight_integration.this[0].definition.actions), ["set-status", "clear-status"])) == 0 && !contains(keys(spotlight_integration.this[0].definition.on), "chat.run-assigned") && !contains(keys(spotlight_integration.this[0].definition.on), "chat.run-ended") && [for each in spotlight_integration.this[0].definition.on["chat.replied"] : each.action] == ["post-reply"]
     error_message = "No status is defined when status is null."
   }
 }
@@ -433,7 +443,7 @@ run "shows_no_status_when_off" {
   }
 
   assert {
-    condition     = !contains(keys(spotlight_integration.this[0].definition.actions), "set-status") && !contains(keys(spotlight_integration.this[0].definition.on), "chat.run-assigned")
+    condition     = length(setintersection(keys(spotlight_integration.this[0].definition.actions), ["set-status", "clear-status"])) == 0 && length(setintersection(keys(spotlight_integration.this[0].definition.on), ["chat.run-assigned", "chat.run-ended"])) == 0
     error_message = "No status is defined when status is null."
   }
 }
