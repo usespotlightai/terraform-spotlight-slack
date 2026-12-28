@@ -100,7 +100,7 @@ variable "acknowledge" {
 }
 
 variable "status" {
-  description = "The status Slack shows in a chat's thread while the agent works, as in `is thinking…`. Slack clears it when the app replies. The bot then needs the `chat:write` scope. With `agent_sessions`, Slack shows its own text instead. Null turns the status off, with `agent_sessions` too."
+  description = "The status Slack shows in a chat's thread while the agent works, as in `is thinking…`. The app removes it when the agent stops working. The bot then needs the `chat:write` scope. With `agent_sessions`, Slack shows its own text instead. Null turns the status off, with `agent_sessions` too."
   type        = string
   default     = "is thinking…"
 
@@ -111,7 +111,7 @@ variable "status" {
 }
 
 variable "agent_sessions" {
-  description = "Whether the status is set with Slack's `agents.sessions.setStatus`, which replaces `assistant.threads.setStatus`. Slack then shows its own text, the app's name and `is working`, in place of `status`, until the app replies in the chat. The Slack app must be declared as an agent, and the bot needs the `chat:write` scope."
+  description = "Whether the status is set with Slack's `agents.sessions.setStatus`, which replaces `assistant.threads.setStatus`. Slack then shows its own text, the app's name and `is working`, in place of `status`. The Slack app must be declared as an agent, and the bot needs the `chat:write` scope."
   type        = bool
   default     = false
 }
