@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.0-rc.16](https://github.com/usespotlightai/terraform-spotlight-slack/compare/v0.1.0-rc.15...v0.1.0-rc.16) (2026-12-28)
+
+
+### Features
+
+* clear the status when the agent stops working ([#37](https://github.com/usespotlightai/terraform-spotlight-slack/issues/37)) ([e90d041](https://github.com/usespotlightai/terraform-spotlight-slack/commit/e90d0414803b9623956510d3b00200c6003632d8))
+* say which agent speaks, and post what it says on a task ([#36](https://github.com/usespotlightai/terraform-spotlight-slack/issues/36)) ([99eb39f](https://github.com/usespotlightai/terraform-spotlight-slack/commit/99eb39f1db38d10fe430a1e7bb07110a03a24af3))
+* set the status with Slack's agent sessions when asked ([#34](https://github.com/usespotlightai/terraform-spotlight-slack/issues/34)) ([4c216d5](https://github.com/usespotlightai/terraform-spotlight-slack/commit/4c216d545208035be6e5af870fa9ce46d26bf7c8))
+
 ## [0.1.0-rc.15](https://github.com/usespotlightai/terraform-spotlight-slack/compare/v0.1.0-rc.14...v0.1.0-rc.15) (2026-12-22)
 
 
